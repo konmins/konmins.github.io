@@ -4,6 +4,7 @@ description: 三个函数长得像，用错一个就出事。重点讲清 async 
 pubDate: 2026-11-09
 category: Kotlin
 tags: ['Kotlin', '协程', 'launch', 'async', 'Deferred', '异常处理']
+series: Kotlin 协程大白话
 ---
 
 上一篇讲完三件套，你已经知道协程跑在哪个线程、归谁管了。

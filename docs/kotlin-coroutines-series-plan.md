@@ -85,6 +85,7 @@ Flow 是"用法层"的东西。读者得先知道协程怎么跑起来、怎么�
 | 02 suspend 挂起的到底是什么 | `kotlin-coroutines-suspend-inside.md` | 2026-11-05 |
 | 03 Scope、Job、Dispatcher 三件套 | `kotlin-coroutines-three-pillars.md` | 2026-11-06 |
 | 04 launch、async、run 怎么选 | `kotlin-coroutines-launch-async-run.md` | 2026-11-09 |
+| 05 取消：为什么停不下来 | `kotlin-coroutines-cancellation.md` | 2026-12-10 |
 
 > 站内原有的《结构化并发：为什么不该再用 GlobalScope》（`kotlin-coroutines-structured-concurrency.md`，2026-11-08）
 > **已移出系列**（2026-11-09 移除 `series` 字段），回归独立文章。它讲的是协程树与父子关系，
@@ -214,10 +215,23 @@ Flow 是"用法层"的东西。读者得先知道协程怎么跑起来、怎么�
 
 ## 五、阶段二：用对它，别用错（3 篇）
 
-### 第 05 篇 · 取消：为什么停不下来 `🔄 待改`
+### 第 05 篇 · 取消：为什么停不下来 `✅ 已完成`（2026-12-10）
 
-> 现有深度版稿在 `/Users/konmin/Documents/workbuddy/posts/coroutine-cancellation.md`（3530 中文字，26 个代码块，
-> 含 Go/JS/C# 横向对比 + 测试章节）。需要拆成大白话主篇 + 番外。
+> 稿件：`src/content/blog/kotlin-coroutines-cancellation.md`
+>
+> 由 `/Users/konmin/Documents/workbuddy/posts/coroutine-cancellation.md`（3530 字深度版）重排而成：
+> **砍掉 Go/JS/C# 横向对比**（留给番外 A）、把「先讲通用原理再落到 Kotlin」倒过来（改成痛点 → 解法）、
+> 删除单独的测试章节（压缩成结尾一段）。统一类比改为「**递辞呈**」——取消是递辞呈，不是被开除。
+>
+> 12 个代码块全部编译 + 实跑通过，实测结论：
+>
+> - `cancel()` 返回 `Unit`（**不是 `Boolean`**，存量稿此处有误），实测 0~1ms 返回，`isCancelled=true` 但 `isCompleted=false`
+> - 取消拦不住正在跑的非挂起代码：纯计算循环跑满 **10 亿次迭代**照常结束
+> - `CancellationException` 继承链含 `Exception` → `catch (e: Exception)` 会吞掉取消（实测 `reached=true` 而 `isCancelled=true`）
+> - `finally` 里的挂起清理会被立刻打断（`released=false`），`withContext(NonCancellable)` 才能做完
+> - `Thread.sleep` 跑满 446ms 才停，`runInterruptible` 32ms 就停
+> - CPU 密集：不查 `isActive` 跑满 10 亿次，查了只跑 9000 万次
+> - `cancel()` 不等待，`cancelAndJoin()` 等到真正结束
 
 ### 第 06 篇 · 异常处理：错误都去哪了 `⬜ 待写`
 
@@ -299,7 +313,7 @@ python /Users/konmin/.workbuddy/skills/tech-blog-writing/scripts/verify_code.py 
 | ✅ 已完成 | 第 02 篇 · suspend 挂起的到底是什么 |
 | ✅ 已完成 | 第 03 篇 · Scope、Job、Dispatcher 三件套 |
 | ✅ 已完成 | 第 04 篇 · launch、async、run 怎么选（2026-11-09 新写，13 个代码块实跑通过） |
-| 🔄 待改 | 第 05 篇 · 取消（深度版稿在 workbuddy/posts/，3530 字待重排） |
+| ✅ 已完成 | 第 05 篇 · 取消：为什么停不下来（2026-12-10 新写，12 个代码块实跑通过） |
 | ⬜ 待写 | 第 06 – 13 篇 |
 | ⬜ 待写 | 番外 A / B |
 | 🚫 已移出 | 结构化并发（站内旧文，2026-11-09 移除 series 字段，回归独立文章） |
