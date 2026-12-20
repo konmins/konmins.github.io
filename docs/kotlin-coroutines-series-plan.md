@@ -86,6 +86,14 @@ Flow 是"用法层"的东西。读者得先知道协程怎么跑起来、怎么�
 | 03 Scope、Job、Dispatcher 三件套 | `kotlin-coroutines-three-pillars.md` | 2026-11-06 |
 | 04 launch、async、run 怎么选 | `kotlin-coroutines-launch-async-run.md` | 2026-11-09 |
 | 05 取消：为什么停不下来 | `kotlin-coroutines-cancellation.md` | 2026-12-10 |
+| 06 异常处理：谁该接住这个错 | `kotlin-coroutines-exception-handling.md` | 2026-12-20 |
+| 07 withContext：换的是上下文，不是线程 | `kotlin-coroutines-with-context.md` | 2026-12-20 |
+| 08 Flow：它不是异步的 List | `kotlin-coroutines-flow.md` | 2026-12-20 |
+| 09 StateFlow 和 SharedFlow | `kotlin-coroutines-stateflow-sharedflow.md` | 2026-12-20 |
+| 10 callbackFlow：老 SDK 适配 | `kotlin-coroutines-callbackflow.md` | 2026-12-20 |
+
+> 第 06–10 篇同日发布，`pubDate` 写成带时刻的 ISO 时间戳（`2026-12-20T10:00:00` ~ `T18:00:00`），
+> 保证系列排序稳定；页面显示的日期都是 2026-12-20。
 
 > 站内原有的《结构化并发：为什么不该再用 GlobalScope》（`kotlin-coroutines-structured-concurrency.md`，2026-11-08）
 > **已移出系列**（2026-11-09 移除 `series` 字段），回归独立文章。它讲的是协程树与父子关系，
@@ -233,22 +241,79 @@ Flow 是"用法层"的东西。读者得先知道协程怎么跑起来、怎么�
 > - CPU 密集：不查 `isActive` 跑满 10 亿次，查了只跑 9000 万次
 > - `cancel()` 不等待，`cancelAndJoin()` 等到真正结束
 
-### 第 06 篇 · 异常处理：错误都去哪了 `⬜ 待写`
+### 第 06 篇 · 异常处理：谁该接住这个错 `✅ 已完成`（2026-12-20）
 
-> 第 04 篇已经讲了「异常隔离」的一半（`await` / `try-catch` 与 `supervisorScope` 的区别），
-> 这一篇补上另一半：异常怎么在协程树里传播、`CoroutineExceptionHandler` 什么时候用。
+> 稿件：`src/content/blog/kotlin-coroutines-exception-handling.md`
+>
+> 4 个可运行代码块全部编译 + 实跑通过。实测结论：
+>
+> - `CoroutineExceptionHandler` **四组场景全都收到了**（根协程 / 子协程 / supervisorScope / 嵌套），
+>   所以"handler 只对根协程生效"是**不准确**的说法。真实规则：
+>   handler 处理的是**根协程最终失败**的异常；子协程的异常先取消父，再以父失败的形式冒出来
+> - 内外两层 handler → **离异常最近的那个生效**，外层不参与
+> - `async` + `await` → handler **收不到**，异常在 await 处抛出
+> - 协程内部自己 try/catch → handler 收不到
+> - ★ **核心发现**：`launch` 的子协程失败 → 父协程 catch 到的是 `JobCancellationException`，
+>   **原始异常丢失**；`coroutineScope` 的子协程失败 → 父协程 catch 到**原始异常**。
+>   想拿到原始信息必须用 `coroutineScope`
 
-### 第 07 篇 · withContext 换个线程干活 `⬜ 待写`
+### 第 07 篇 · withContext：换的是上下文，不是线程 `✅ 已完成`（2026-12-20）
 
----
+> 稿件：`src/content/blog/kotlin-coroutines-with-context.md`
+>
+> 7 个可运行代码块全部编译 + 实跑通过。实测结论：
+>
+> - `withContext` 是**串行且等待**的：执行顺序实测 `ACB`（不是 ABC）
+> - ★ **纯 JVM 上 `Dispatchers.IO` 和 `Default` 是同一个线程池**，线程名实测都是
+>   `DefaultDispatcher-worker-1`。IO 池是 Android 特有的
+> - 切换开销很小：空切 1000 次 ≈ 27ms；加 1000 次 `delay(1)` 才涨到 1567ms（等待的锅，不是切换的）
+> - 异常从 `withContext` 块直接抛出
+> - `withContext` 里的 `Thread.sleep` 依然取消不掉（join 耗时 ≈ 455ms）
+> - `NonCancellable` 嵌在 `withContext` 里可以正常完成清理
 
 ## 六、阶段三：异步数据流（3 篇）
 
-### 第 08 篇 · Flow：把回调变成一条流 `⬜ 待写`
-### 第 09 篇 · StateFlow 与 SharedFlow `⬜ 待写`
-> 站内已有 `kotlin-cold-flow-vs-hot-flow.md`，可作交叉引用
+### 第 08 篇 · Flow：它不是异步的 List `✅ 已完成`（2026-12-20）
 
-### 第 10 篇 · callbackFlow 与老代码共存 `⬜ 待写`
+> 稿件：`src/content/blog/kotlin-coroutines-flow.md`
+>
+> 7 个可运行代码块全部编译 + 实跑通过。实测结论：
+>
+> - 冷流：collect 时才执行，同一个 Flow 可以 collect 多次
+> - `emit` **会等下游** → 严格交替，慢消费者**卡住上游**（这就是背压）
+> - `collectLatest` 会取消前一个消费者（实测只有最后一个打印"处理完"）
+> - `take(1)` 让上游**只发射 1 个**（不是发 5 个收 1 个）
+> - `flowOn` 只改上游线程，下游不变
+> - 上游里直接 `withContext` 换线程 → 报 `Flow invariant is violated`
+
+### 第 09 篇 · StateFlow 和 SharedFlow `✅ 已完成`（2026-12-20）
+
+> 稿件：`src/content/blog/kotlin-coroutines-stateflow-sharedflow.md`
+> 站内已有 `kotlin-cold-flow-vs-hot-flow.md`，可作交叉引用（冷流 vs 热流的旧文）。
+>
+> 6 个可运行代码块全部编译 + 实跑通过。实测结论：
+>
+> - StateFlow **丢中间值**：写 5 次，慢消费者只收到 `[0, 5]`
+> - StateFlow 相同值不重复通知（写 3 次 0 只通知 1 次）
+> - 同场景对比：StateFlow 收到 `[0, 2, 3, 4]`，SharedFlow 收到 `[1, 2, 3, 4]`（一个丢一个不丢）
+> - SharedFlow `replay = 2` → 后来的订阅者拿到 `[2, 3]`
+> - ★ SharedFlow `replay = 0` 且**无人订阅时事件直接消失**（事件丢失的经典坑）
+> - SharedFlow 是广播：两个订阅者都收到同一个值
+
+### 第 10 篇 · callbackFlow：把只会回调的老 SDK 拖进协程 `✅ 已完成`（2026-12-20）
+
+> 稿件：`src/content/blog/kotlin-coroutines-callbackflow.md`
+>
+> 7 个可运行代码块全部编译 + 实跑通过。实测结论：
+>
+> - ★ **不写 `awaitClose` 时 kotlinx-coroutines 会主动抛 `IllegalStateException`**
+>   （`'awaitClose { ... }' should be used in the end of callbackFlow block`），
+>   不是静默泄漏——但回调**确实已经泄漏**了（监听器数量 = 1），库救不了你
+> - 冷流语义：每个收集者都注册一次（2 个收集者 → 监听器 = 2）
+> - `shareIn` 只注册一次；但**收集者取消后上游仍活着**，要取消 scope 才归零
+> - `trySend` 缓冲满时返回 `false`：推 100 条、处理 10 条、**丢 35~36 条**
+>   （默认缓冲 64）
+> - 回调来自别的线程用 `trySend` 没问题，但跨线程 `emit` 会违反上下文保持
 
 ---
 
@@ -275,6 +340,26 @@ Flow 是"用法层"的东西。读者得先知道协程怎么跑起来、怎么�
 - 单篇 2000–3500 字，宁短勿长
 - 开头放系列目录、结尾放下篇预告，做连载感
 - 类比**全文统一**，同一件事不换三次说法
+
+### 2026-12-20 补充：怎么去 AI 味
+
+第 06–10 篇连着写五篇，如果五篇都是同一个骨架，读者读三篇就腻。所以这批刻意做了差异化：
+
+| 手法 | 具体做法 |
+| --- | --- |
+| **开头不重样** | 05 篇是「上一篇讲完…现在该解决…」，06 篇从一个真实提问切入，07 篇直接甩两段对比代码，08 篇讲 Flow 和 List 的区别，09 篇从一个 UI 场景（搜索框敲 6 个字母）切入 |
+| **标题不重样** | 「换的是上下文，不是线程」「它不是异步的 List」「一个记状态，一个发通知」——每篇一个能独立成立的判断，不写成「XX 详解」 |
+| **不统一编号** | 前五篇用「一、二、三」，后五篇改成场景化小标题（"冷流语义：每个收集者都会注册一次"） |
+| **结尾不重样** | 05 篇三条要点、06 篇一个决策表 + 坑、07 篇"最后"三段、08 篇一个悬念问题、09 篇一张对比表、10 篇一份可抄的模板 |
+| **少用粗体** | 粗体只用在真正的转折和反直觉结论上，不是每句都加 |
+| **允许第一视角** | "有个问题我被问过不止一次""这条是我写这篇的原因" |
+| **段落长短交错** | 短句单独成段，长解释用两三句一段 |
+
+另一条经验：**五篇里的实测数字，稳定性差别很大**。
+
+- 布尔值、列表、异常类型 → **完全可复现**，可以放心写死
+- 毫秒数 → 每次跑都飘，文中统一写成"一百多毫秒""二十几毫秒"这类量级描述，并注明"跟机器有关"
+- 计数类（如"丢了多少个"）→ 受线程调度影响，要么改造成确定性实验（推固定条数 + 固定缓冲），要么标注"在 35、36 之间飘" |
 
 ---
 
@@ -314,7 +399,12 @@ python /Users/konmin/.workbuddy/skills/tech-blog-writing/scripts/verify_code.py 
 | ✅ 已完成 | 第 03 篇 · Scope、Job、Dispatcher 三件套 |
 | ✅ 已完成 | 第 04 篇 · launch、async、run 怎么选（2026-11-09 新写，13 个代码块实跑通过） |
 | ✅ 已完成 | 第 05 篇 · 取消：为什么停不下来（2026-12-10 新写，12 个代码块实跑通过） |
-| ⬜ 待写 | 第 06 – 13 篇 |
+| ✅ 已完成 | 第 06 篇 · 异常处理：谁该接住这个错（2026-12-20 新写，4 个代码块实跑通过） |
+| ✅ 已完成 | 第 07 篇 · withContext：换的是上下文，不是线程（2026-12-20 新写，7 个代码块实跑通过） |
+| ✅ 已完成 | 第 08 篇 · Flow：它不是异步的 List（2026-12-20 新写，7 个代码块实跑通过） |
+| ✅ 已完成 | 第 09 篇 · StateFlow 和 SharedFlow（2026-12-20 新写，6 个代码块实跑通过） |
+| ✅ 已完成 | 第 10 篇 · callbackFlow：把只会回调的老 SDK 拖进协程（2026-12-20 新写，7 个代码块实跑通过） |
+| ⬜ 待写 | 第 11 – 13 篇（Android 落地） |
 | ⬜ 待写 | 番外 A / B |
 | 🚫 已移出 | 结构化并发（站内旧文，2026-11-09 移除 series 字段，回归独立文章） |
 
