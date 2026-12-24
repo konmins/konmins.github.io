@@ -1,6 +1,7 @@
 ---
 import Icon from '@/components/Icon.astro';
 import { SITE, SOCIALS } from '@/consts';
+import { REPOS } from '@/data/repos';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getPosts } from '@/utils/posts';
 import { withBase } from '@/utils/url';
@@ -9,29 +10,34 @@ const posts = await getPosts();
 
 const socials = SOCIALS.filter((item) => item.url.startsWith('http') || item.url.startsWith('mailto'));
 
+const github = socials.find((item) => item.icon === 'github');
+
 const skillGroups = [
 	{
 		title: 'Android',
-		items: ['Kotlin', 'Jetpack Compose', 'Coroutines / Flow', 'Room', 'Hilt', 'Gradle 插件', '性能优化'],
+		items: ['Kotlin', 'Jetpack Compose', 'Coroutines / Flow', 'Gradle', '性能优化', 'adb 调试'],
 	},
 	{
 		title: '跨平台与后端向',
-		items: ['Kotlin Multiplatform', 'Rust', 'TypeScript', 'Node.js', 'Python'],
+		items: ['Kotlin Multiplatform', 'Rust', 'TypeScript', 'Python', 'Shell'],
 	},
 	{
 		title: '工具链',
-		items: ['Git', 'GitHub Actions', 'Detekt', 'Shell', 'Astro'],
+		items: ['Git', 'GitHub Actions', 'Detekt', 'Astro', 'PyInstaller'],
 	},
 ];
 
 const now = [
-	'把 Compose 的重组问题啃得更透一点，正在整理一套可以落地的性能检查清单',
-	'在给几个自用小工具补测试和发布流程，让它们更像「产品」而不是「脚本」',
+	'把 Compose 重组那套排查流程继续往下啃，整理成能照着做的检查清单',
+	'给几个自用小工具补测试和发布流程，让它们更像「产品」而不是「脚本」',
 	'顺手把 Kotlin Multiplatform 用到实际项目里，而不只是写 demo',
 ];
 ---
 
-<BaseLayout title="关于" description={`关于 ${SITE.author}：一名 Android 开发者，偶尔写点其他平台的工具。`}>
+<BaseLayout
+	title="关于"
+	description={`关于 ${SITE.author}：一名 Android 开发者。代码和项目都放在 GitHub 上，这是能直接点进去看的地方。`}
+>
 	<div class="container">
 		<header class="page-head">
 			<h1 class="page-head__title">关于我</h1>
@@ -54,7 +60,41 @@ const now = [
 					三是一些不成体系的思考和总结。
 				</p>
 				<p>
-					写下来的目的很简单：一是怕自己忘，二是如果能让另一个人在搜同一个报错时少花半小时，那就值了。
+					写下来主要是为了自己以后能翻回来查——真到要换工作、或者有人问我「这个你熟不熟」的时候，
+					能指着具体代码和文章说话，比简历上一行「熟悉 Kotlin」有用得多。
+				</p>
+
+				<h2>代码在这儿</h2>
+				<p>
+					博客本身也是开源的，包括主题、部署流程和全部文章。
+					下面是几个能直接拉下来跑的项目：
+				</p>
+
+				<ul class="repo-list">
+					{
+						REPOS.map((repo) => (
+							<li class="repo-list__item">
+								<a
+									class="repo-list__link"
+									href={repo.url}
+									target="_blank"
+									rel="noopener"
+								>
+									<span class="repo-list__name">
+										<Icon name="github" size={15} />
+										{repo.name}
+									</span>
+									<span class="repo-list__lang">{repo.lang}</span>
+								</a>
+								<p class="repo-list__desc">{repo.desc}</p>
+							</li>
+						))
+					}
+				</ul>
+
+				<p>
+					另外几个项目还在自己机器上跑着，暂时没开源（adb-toolkit、图片资源批处理工具、JSON → Kotlin
+					那个网页、一套 Compose 的 Detekt 规则）。想看源码或者聊聊里面的实现，邮件或者 issue 都行。
 				</p>
 
 				<h2>技术栈</h2>
@@ -70,8 +110,9 @@ const now = [
 
 				<h2>联系我</h2>
 				<p>
-					有问题或者想聊聊，欢迎到 GitHub 开 issue，或者直接发邮件。
-					也可以订阅 <a href={withBase('/rss.xml')}>RSS</a>。
+					有问题或者想聊聊，欢迎到
+					{github && <a href={github.url} target="_blank" rel="noopener">GitHub</a>}
+					开 issue，或者直接发邮件。也可以订阅 <a href={withBase('/rss.xml')}>RSS</a>。
 				</p>
 			</div>
 
@@ -90,6 +131,10 @@ const now = [
 						<div class="aside-list__row">
 							<span class="aside-list__key">文章</span>
 							<span>{posts.length} 篇</span>
+						</div>
+						<div class="aside-list__row">
+							<span class="aside-list__key">开源仓库</span>
+							<span>{REPOS.length} 个</span>
 						</div>
 						<div class="aside-list__row">
 							<span class="aside-list__key">状态</span>

@@ -1148,6 +1148,14 @@ a.pill:hover {
 	gap: 0.4rem;
 }
 
+.project-note {
+	font-size: 0.78rem;
+	color: var(--text-faint);
+	border: 1px dashed var(--border-strong);
+	border-radius: 999px;
+	padding: 0.2rem 0.6rem;
+}
+
 .link-chip {
 	display: inline-flex;
 	align-items: center;
@@ -1263,6 +1271,64 @@ a.pill:hover {
 	font-size: 0.92rem;
 	font-weight: 700;
 	margin-bottom: 0.6rem;
+}
+
+/* 仓库列表（关于页） */
+.repo-list {
+	list-style: none;
+	padding: 0;
+	margin: 1.25rem 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.repo-list__item {
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--bg-elevated);
+	transition: border-color 0.15s var(--ease);
+}
+
+.repo-list__item:hover {
+	border-color: var(--border-strong);
+}
+
+.repo-list__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-weight: 700;
+	font-size: 0.98rem;
+	color: var(--text);
+	transition: color 0.15s var(--ease);
+}
+
+.repo-list__link:hover {
+	color: var(--accent);
+}
+
+.repo-list__name {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.repo-list__lang {
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	color: var(--text-faint);
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	padding: 0.05rem 0.5rem;
+}
+
+.repo-list__desc {
+	margin-top: 0.4rem;
+	font-size: 0.88rem;
+	line-height: 1.7;
+	color: var(--text-muted);
 }
 
 /* ============================================================

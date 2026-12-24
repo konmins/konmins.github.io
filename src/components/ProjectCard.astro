@@ -44,7 +44,7 @@ const monogram = project.name.replace(/[^A-Za-z0-9\u4e00-\u9fff]/g, '').charAt(0
 		</span>
 
 		{
-			project.links && project.links.length > 0 && (
+			(project.links && project.links.length > 0 ? (
 				<div class="project-links">
 					{project.links.map((link) => (
 						<a class="link-chip" href={link.url} target="_blank" rel="noopener">
@@ -53,7 +53,9 @@ const monogram = project.name.replace(/[^A-Za-z0-9\u4e00-\u9fff]/g, '').charAt(0
 						</a>
 					))}
 				</div>
-			)
+			) : (
+				<span class="project-note">{project.note ?? '暂未开源'}</span>
+			))
 		}
 	</div>
 </article>
